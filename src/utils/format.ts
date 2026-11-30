@@ -1,4 +1,4 @@
-import { DealStage } from '../types/crm';
+import type { DealStage } from '../types/crm';
 
 export const DEAL_STAGES: DealStage[] = [
   'New Lead',

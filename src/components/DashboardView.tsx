@@ -54,6 +54,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const maxStageTotal = Math.max(...stageBreakdown.map((s) => s.total), 1);
   const upcomingTasks = tasks.filter((t) => !t.completed).slice(0, 4);
   const totalAutomationRuns = automations.reduce((sum, r) => sum + r.runsCount, 0);
+  const avgDealValue =
+    openDeals.length > 0 ? Math.round(openPipelineValue / openDeals.length) : 0;
+  const vipCount = contacts.filter((c) => c.status === 'VIP').length;
 
   return (
     <div className="space-y-5">
@@ -169,7 +172,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold tracking-tight">Pipeline Breakdown ($)</h2>
-              <p className="text-xs text-[var(--text-muted)]">Revenue distribution by stage</p>
+              <p className="text-xs text-[var(--text-muted)]">
+                Avg Deal: <span className="tabular-nums font-semibold text-sky-300">{formatUSD(avgDealValue)}</span> •{' '}
+                {vipCount} VIP contacts
+              </p>
             </div>
             <button
               onClick={() => onNavigate('deals')}

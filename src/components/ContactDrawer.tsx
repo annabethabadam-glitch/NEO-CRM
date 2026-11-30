@@ -177,22 +177,52 @@ export const ContactDrawer: React.FC<ContactDrawerProps> = ({
           <div className="space-y-2">
             {templates.map((tpl) => (
               <div key={tpl.id} className="rounded-2xl bg-white/5 p-3 text-xs">
-                <div className="mb-1 flex items-center justify-between">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
                   <span className="font-semibold text-sky-300">{tpl.label}</span>
-                  <button
-                    onClick={() => handleCopyTemplate(tpl.id, tpl.label, tpl.body)}
-                    className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold hover:bg-white/20"
-                  >
-                    {copiedId === tpl.id ? (
-                      <>
-                        <Check className="h-3 w-3 text-emerald-400" /> Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" /> Copy & Log
-                      </>
+                  <div className="flex items-center gap-1">
+                    {contact.email && (
+                      <a
+                        href={`mailto:${encodeURIComponent(contact.email)}?subject=${encodeURIComponent(
+                          primaryDeal ? `${primaryDeal.title} — Follow-Up` : 'Quick Follow-Up'
+                        )}&body=${encodeURIComponent(tpl.body)}`}
+                        onClick={() =>
+                          logActivity('note', `Opened email draft "${tpl.label}" for ${contact.name}`)
+                        }
+                        className="inline-flex items-center gap-1 rounded-full bg-sky-500/20 px-2 py-1 text-[10px] font-semibold text-sky-300 hover:bg-sky-500/30"
+                      >
+                        <Mail className="h-2.5 w-2.5" /> Email
+                      </a>
                     )}
-                  </button>
+                    {contact.phone && (
+                      <a
+                        href={`https://wa.me/${contact.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+                          tpl.body
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() =>
+                          logActivity('note', `Launched WhatsApp "${tpl.label}" for ${contact.name}`)
+                        }
+                        className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/30"
+                      >
+                        WA
+                      </a>
+                    )}
+                    <button
+                      onClick={() => handleCopyTemplate(tpl.id, tpl.label, tpl.body)}
+                      className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold hover:bg-white/20"
+                    >
+                      {copiedId === tpl.id ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-400" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" /> Copy
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
                 <p className="leading-relaxed text-[var(--text-secondary)]">{tpl.body}</p>
               </div>

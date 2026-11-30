@@ -3,6 +3,7 @@ import {
   Briefcase,
   CheckSquare,
   Download,
+  FileText,
   LayoutDashboard,
   Moon,
   RotateCcw,
@@ -20,6 +21,7 @@ import { ContactsView } from './components/ContactsView';
 import { TasksView } from './components/TasksView';
 import { AutomationView } from './components/AutomationView';
 import { SpotlightModal } from './components/SpotlightModal';
+import { PrdModal } from './components/PrdModal';
 import {
   AutomationModal,
   ContactModal,
@@ -51,6 +53,7 @@ const NeoCrmShell: React.FC = () => {
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [autoModalOpen, setAutoModalOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const [prdOpen, setPrdOpen] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -153,6 +156,14 @@ const NeoCrmShell: React.FC = () => {
               <kbd className="hidden rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)] md:inline">
                 ⌘K
               </kbd>
+            </button>
+            <button
+              onClick={() => setPrdOpen(true)}
+              title="View Product Requirements (PRD.md)"
+              className="inline-flex items-center gap-1 rounded-2xl bg-white/10 px-2.5 py-2 text-xs font-medium transition hover:bg-white/20"
+            >
+              <FileText className="h-3.5 w-3.5 text-violet-300" />
+              <span className="hidden sm:inline">PRD</span>
             </button>
             <button
               onClick={toggleTheme}
@@ -265,6 +276,7 @@ const NeoCrmShell: React.FC = () => {
           onNavigate={(tab) => setActiveTab(tab)}
         />
       )}
+      {prdOpen && <PrdModal onClose={() => setPrdOpen(false)} />}
     </div>
   );
 };

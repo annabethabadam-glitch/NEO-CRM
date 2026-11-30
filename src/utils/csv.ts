@@ -1,4 +1,4 @@
-import { Contact, Deal } from '../types/crm';
+import type { Contact, Deal } from '../types/crm';
 
 function escapeCsv(val: string | number): string {
   const s = String(val ?? '');
