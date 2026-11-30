@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Building2,
   Crown,
+  Download,
   Mail,
   MessageSquarePlus,
   Pencil,
@@ -9,10 +10,13 @@ import {
   Plus,
   Search,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { useCrm } from '../context/CrmContext';
 import { Contact, ContactStatus } from '../types/crm';
 import { formatUSD, getInitials } from '../utils/format';
+import { downloadContactsCsv, parseSimpleContactsCsv } from '../utils/csv';
+import { ContactDrawer } from './ContactDrawer';
 
 interface ContactsViewProps {
   onNewContact: () => void;
@@ -27,11 +31,27 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
   onEditContact,
   onCreateDealForContact,
 }) => {
-  const { contacts, deals, deleteContact, logActivity } = useCrm();
+  const { contacts, deals, addContact, deleteContact, logActivity } = useCrm();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | ContactStatus>('All');
   const [noteContactId, setNoteContactId] = useState<string | null>(null);
   const [noteText, setNoteText] = useState('');
+  const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const selectedContact = contacts.find((c) => c.id === selectedContactId) || null;
+
+  const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const parsed = parseSimpleContactsCsv(String(reader.result || ''));
+      parsed.forEach((c) => addContact(c));
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+    reader.readAsText(file);
+  };
 
   const filtered = contacts.filter((c) => {
     const matchesStatus = statusFilter === 'All' || c.status === statusFilter;
@@ -68,6 +88,30 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                 className="glass-input w-full rounded-2xl py-2 pr-3 pl-8 text-xs"
               />
             </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleCsvUpload}
+              className="hidden"
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              title="Import Contacts CSV (Name, Company, Email, Phone, Role)"
+              className="liquid-glass liquid-glass-interactive inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-semibold"
+            >
+              <Upload className="h-3.5 w-3.5 text-sky-400" />
+              <span className="hidden sm:inline">Import</span>
+            </button>
+            <button
+              onClick={() => downloadContactsCsv(contacts)}
+              title="Export Contacts CSV"
+              className="liquid-glass liquid-glass-interactive inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-semibold"
+            >
+              <Download className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">CSV</span>
+            </button>
 
             <button
               onClick={onNewContact}
@@ -109,13 +153,18 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
               className="liquid-glass liquid-glass-interactive flex flex-col justify-between rounded-3xl p-5"
             >
               <div>
-                <div className="flex items-start justify-between gap-3">
+                <div
+                  onClick={() => setSelectedContactId(contact.id)}
+                  className="flex cursor-pointer items-start justify-between gap-3 rounded-2xl p-1 -m-1 transition hover:bg-white/5"
+                >
                   <div className="flex items-center gap-3">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400/35 via-indigo-500/35 to-violet-500/35 text-sm font-bold ring-1 ring-white/25">
                       {getInitials(contact.name)}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="truncate text-sm font-semibold">{contact.name}</h3>
+                      <h3 className="truncate text-sm font-semibold hover:text-sky-300">
+                        {contact.name}
+                      </h3>
                       <p className="truncate text-xs text-[var(--text-secondary)]">
                         {contact.role || 'Contact'}
                       </p>
@@ -243,6 +292,21 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
         <div className="liquid-glass rounded-3xl p-10 text-center text-sm text-[var(--text-muted)]">
           No contacts match your filter.
         </div>
+      )}
+
+      {selectedContact && (
+        <ContactDrawer
+          contact={selectedContact}
+          onClose={() => setSelectedContactId(null)}
+          onEdit={(c) => {
+            setSelectedContactId(null);
+            onEditContact(c);
+          }}
+          onCreateDeal={(cid) => {
+            setSelectedContactId(null);
+            onCreateDealForContact(cid);
+          }}
+        />
       )}
     </div>
   );

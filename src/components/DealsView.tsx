@@ -3,6 +3,7 @@ import {
   Calendar,
   ChevronRight,
   Columns3,
+  Download,
   List,
   Pencil,
   Plus,
@@ -12,6 +13,7 @@ import {
 import { useCrm } from '../context/CrmContext';
 import { Deal, DealStage } from '../types/crm';
 import { DEAL_STAGES, formatShortDate, formatUSD } from '../utils/format';
+import { downloadDealsCsv } from '../utils/csv';
 
 interface DealsViewProps {
   onNewDeal: () => void;
@@ -98,6 +100,15 @@ export const DealsView: React.FC<DealsViewProps> = ({ onNewDeal, onEditDeal }) =
                 <List className="h-3.5 w-3.5" /> List
               </button>
             </div>
+
+            <button
+              onClick={() => downloadDealsCsv(deals, contacts)}
+              title="Export Deals CSV"
+              className="liquid-glass liquid-glass-interactive inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-semibold"
+            >
+              <Download className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">CSV</span>
+            </button>
 
             <button
               onClick={onNewDeal}

@@ -65,14 +65,17 @@ Built on a zero-friction, instant-build frontend stack (Vite + React + TypeScrip
 - **Automation Pulse & Recent Activity:** Real-time feed of user actions and automated workflow executions.
 - **Quick Actions:** One-tap `+ New Deal`, `+ New Contact`, `+ New Task`, and `Run Stale Deal Sweep`.
 
-### 5.2 Contacts & Accounts
+### 5.2 Contacts & Accounts (with Contact 360° Glass Sheet)
 - Search by name, company, email, or tag; filter by status (`All`, `Lead`, `Active`, `VIP`, `Churned`).
 - Contact view displays:
   - Avatar initials with gradient glass ring, Name, Role, Company, Email, Phone, Status badge, Tags, and Total Deal Value (`$`).
+- **Contact 360° Slide-Over Drawer:** Clicking any contact opens their full profile with linked `$` deals (inline stage selector), linked tasks, editable notes, and **1-Tap Follow-Up Templates** (Intro, Proposal Follow-Up `$`, VIP Check-In) with Copy & Auto-Log.
 - Actions:
   - Create / Edit / Delete Contact.
+  - CSV Import (automatically runs `Instant Lead Welcome` automation for imported leads) & CSV Export.
   - Quick-log a call/note activity.
   - One-click `+ Create Deal` pre-linked to the contact.
+- **Spotlight Search (`⌘K` / `Ctrl+K`):** Global glass search bar across Contacts, Deals (`$`), Tasks, and Automations.
 
 ### 5.3 Deals Pipeline
 - **Pipeline Stages (with default win probability):**
@@ -86,6 +89,7 @@ Built on a zero-friction, instant-build frontend stack (Vite + React + TypeScrip
   - **Kanban Board:** Stage columns showing stage total (`$`), deal count, drag-and-drop card movement, plus quick stage-advance buttons for touch/iPhone usability.
   - **Compact List View:** Sortable table/cards for rapid scanning.
 - **Deal Card Details:** Title, `$` Amount, Linked Contact/Company, Expected Close Date, Priority badge, and quick stage selector.
+- **CSV Export:** Export full USD (`$`) deal pipeline to CSV in one click.
 
 ### 5.4 Tasks & Follow-Ups
 - Filterable by `All`, `Open`, `Completed`, `High Priority`, and `Auto-Generated`.
@@ -197,8 +201,7 @@ export interface AutomationRule {
 
 ---
 
-## 8. Future Roadmap (v1.1+)
+## 8. Future Roadmap (v1.2+)
 - Optional REST/Supabase/SQLite sync adapter for multi-user teams.
 - Email & Slack webhook connectors for automation actions.
-- CSV import/export for contacts and `$` deal pipelines.
 - Recurring revenue (MRR/ARR) subscription tracking toggle.
