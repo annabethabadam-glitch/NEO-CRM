@@ -4,7 +4,6 @@ import {
   CheckSquare,
   DollarSign,
   Plus,
-  Sparkles,
   TrendingUp,
   UserPlus,
   Zap,
@@ -52,7 +51,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   });
 
   const maxStageTotal = Math.max(...stageBreakdown.map((s) => s.total), 1);
-  const upcomingTasks = tasks.filter((t) => !t.completed).slice(0, 4);
+  const upcomingTasks = tasks.filter((t) => !t.completed).slice(0, 5);
   const totalAutomationRuns = automations.reduce((sum, r) => sum + r.runsCount, 0);
   const avgDealValue =
     openDeals.length > 0 ? Math.round(openPipelineValue / openDeals.length) : 0;
@@ -61,275 +60,243 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Hero Greeting + Quick Actions */}
-      <div className="liquid-glass rounded-3xl p-5 sm:p-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-3 py-1 text-[11px] font-semibold tracking-wide text-sky-300 ring-1 ring-sky-400/25">
-              <Sparkles className="h-3 w-3" />
-              USD ($) PIPELINE • LIVE AUTOMATION
-            </div>
-            <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
-              Good afternoon, NEO Crm
-            </h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              {openDeals.length} active deals worth{' '}
-              <span className="tabular-nums font-semibold text-[var(--text-primary)]">
-                {formatUSD(openPipelineValue)}
-              </span>{' '}
-              across {contacts.length} contacts • {totalAutomationRuns} automated actions executed.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={onOpenNewDeal}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-sky-500/25 transition hover:brightness-110 active:scale-95"
-            >
-              <Plus className="h-4 w-4" />
-              New Deal ($)
-            </button>
-            <button
-              onClick={onOpenNewContact}
-              className="liquid-glass liquid-glass-interactive inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-xs font-semibold"
-            >
-              <UserPlus className="h-4 w-4 text-sky-400" />
-              Add Contact
-            </button>
-            <button
-              onClick={runStaleSweep}
-              className="liquid-glass liquid-glass-interactive inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-xs font-semibold"
-            >
-              <Zap className="h-4 w-4 text-violet-400" />
-              Run Sweep
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* KPI Glass Row */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="liquid-glass liquid-glass-interactive rounded-3xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">Open Pipeline</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-sky-500/20 text-sky-400">
-              <DollarSign className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="tabular-nums mt-3 text-2xl font-bold tracking-tight">
-            {formatUSD(openPipelineValue)}
-          </p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            {openDeals.length} active opportunities
-          </p>
-        </div>
-
-        <div className="liquid-glass liquid-glass-interactive rounded-3xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">Closed Won</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400">
-              <TrendingUp className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="tabular-nums mt-3 text-2xl font-bold tracking-tight text-emerald-400">
-            {formatUSD(closedWonValue)}
-          </p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">{winRate}% closed win rate</p>
-        </div>
-
-        <div className="liquid-glass liquid-glass-interactive rounded-3xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Weighted Forecast
-            </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-violet-500/20 text-violet-400">
-              <Sparkles className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="tabular-nums mt-3 text-2xl font-bold tracking-tight">
-            {formatUSD(Math.round(weightedForecastValue))}
-          </p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">Stage-probability adjusted</p>
-        </div>
-
-        <div className="liquid-glass liquid-glass-interactive rounded-3xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">Open Tasks</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-400">
-              <CheckSquare className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="tabular-nums mt-3 text-2xl font-bold tracking-tight">{openTasksCount}</p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            {tasks.filter((t) => !t.completed && t.autoGenerated).length} auto-scheduled
-          </p>
-        </div>
-      </div>
-
-      {/* Main Bento Grid */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Pipeline Breakdown */}
-        <div className="liquid-glass rounded-3xl p-5 lg:col-span-7">
-          <div className="flex items-center justify-between">
+      <div className="neo-card">
+        <div className="neo-card-body">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <h2 className="text-base font-semibold tracking-tight">Pipeline Breakdown ($)</h2>
-              <p className="text-xs text-[var(--text-muted)]">
-                Avg Deal: <span className="tabular-nums font-semibold text-sky-300">{formatUSD(avgDealValue)}</span> •{' '}
-                {vipCount} VIP contacts
+              <div className="inline-flex items-center gap-1.5 rounded-md bg-blue-600/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-blue-400 border border-blue-600/20">
+                <Zap className="h-3 w-3" />
+                USD ($) PIPELINE • LIVE AUTOMATION
+              </div>
+              <h1 className="mt-2.5 text-xl font-bold tracking-tight">
+                Pipeline Overview
+              </h1>
+              <p className="mt-1 text-sm text-[var(--neo-text-secondary)]">
+                {openDeals.length} active deals worth{' '}
+                <span className="tabular-nums font-semibold">{formatUSD(openPipelineValue)}</span>{' '}
+                across {contacts.length} contacts • {totalAutomationRuns} automated actions executed.
               </p>
             </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={onOpenNewDeal}
+                className="neo-btn neo-btn-primary"
+              >
+                <Plus className="h-4 w-4" />
+                New Deal ($)
+              </button>
+              <button
+                onClick={onOpenNewContact}
+                className="neo-btn neo-btn-secondary"
+              >
+                <UserPlus className="h-4 w-4" />
+                Add Contact
+              </button>
+              <button
+                onClick={runStaleSweep}
+                className="neo-btn neo-btn-secondary"
+              >
+                <Zap className="h-4 w-4" />
+                Run Sweep
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* KPI Row */}
+      <div className="neo-kpi-grid">
+        <div className="neo-kpi-card">
+          <div className="neo-kpi-label">Open Pipeline</div>
+          <div className="neo-kpi-value tabular-nums">{formatUSD(openPipelineValue)}</div>
+          <div className="neo-kpi-delta">{openDeals.length} active opportunities</div>
+        </div>
+        <div className="neo-kpi-card">
+          <div className="neo-kpi-label">Closed Won</div>
+          <div className="neo-kpi-value tabular-nums text-[var(--neo-success)]">{formatUSD(closedWonValue)}</div>
+          <div className="neo-kpi-delta">{winRate}% closed win rate</div>
+        </div>
+        <div className="neo-kpi-card">
+          <div className="neo-kpi-label">Weighted Forecast</div>
+          <div className="neo-kpi-value tabular-nums">{formatUSD(Math.round(weightedForecastValue))}</div>
+          <div className="neo-kpi-delta">Stage-probability adjusted</div>
+        </div>
+        <div className="neo-kpi-card">
+          <div className="neo-kpi-label">Open Tasks</div>
+          <div className="neo-kpi-value tabular-nums">{openTasksCount}</div>
+          <div className="neo-kpi-delta">
+            {tasks.filter((t) => !t.completed && t.autoGenerated).length} auto-scheduled
+          </div>
+        </div>
+        <div className="neo-kpi-card">
+          <div className="neo-kpi-label">Avg Deal Value</div>
+          <div className="neo-kpi-value tabular-nums">{formatUSD(avgDealValue)}</div>
+          <div className="neo-kpi-delta">{vipCount} VIP contacts</div>
+        </div>
+      </div>
+
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Pipeline Breakdown */}
+        <div className="neo-card lg:col-span-7">
+          <div className="neo-card-header">
+            <h2 className="neo-card-title">Pipeline Breakdown ($)</h2>
             <button
               onClick={() => onNavigate('deals')}
-              className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium hover:bg-white/15"
+              className="neo-btn neo-btn-ghost neo-btn-sm"
             >
-              Open Board <ArrowUpRight className="h-3.5 w-3.5" />
+              Open Board <ArrowUpRight className="h-3 w-3" />
             </button>
           </div>
-
-          <div className="mt-5 space-y-3.5">
-            {stageBreakdown.map((item) => {
-              const pct = Math.max(4, Math.round((item.total / maxStageTotal) * 100));
-              const isWon = item.stage === 'Closed Won';
-              return (
-                <div key={item.stage} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium">
-                      {item.stage}{' '}
-                      <span className="text-[var(--text-muted)]">({item.count})</span>
-                    </span>
-                    <span className="tabular-nums font-semibold">{formatUSD(item.total)}</span>
-                  </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        isWon
-                          ? 'bg-gradient-to-r from-emerald-400 to-teal-400'
-                          : 'bg-gradient-to-r from-sky-400 via-indigo-400 to-violet-400'
-                      }`}
-                      style={{ width: item.total === 0 ? '0%' : `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Top Open Deals */}
-          <div className="mt-6 border-t border-white/10 pt-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Top Active Deals
-              </h3>
-            </div>
-            <div className="space-y-2">
-              {openDeals.slice(0, 3).map((deal) => {
-                const contact = contacts.find((c) => c.id === deal.contactId);
+          <div className="neo-card-body py-0">
+            <div className="space-y-3">
+              {stageBreakdown.map((item) => {
+                const pct = Math.max(4, Math.round((item.total / maxStageTotal) * 100));
+                const isWon = item.stage === 'Closed Won';
+                const stageColor = isWon
+                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
+                  : 'bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500';
                 return (
-                  <div
-                    key={deal.id}
-                    onClick={() => onNavigate('deals')}
-                    className="flex cursor-pointer items-center justify-between rounded-2xl bg-white/5 px-3.5 py-2.5 transition hover:bg-white/10"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{deal.title}</p>
-                      <p className="truncate text-xs text-[var(--text-muted)]">
-                        {contact?.company || 'No company'} • {deal.stage}
-                      </p>
+                  <div key={item.stage} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium">{item.stage}</span>
+                      <span className="text-[var(--neo-text-muted)]">({item.count})</span>
                     </div>
-                    <span className="tabular-nums ml-3 shrink-0 rounded-xl bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-300">
-                      {formatUSD(deal.value)}
-                    </span>
+                    <div className="flex items-end gap-2">
+                      <div
+                        className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--neo-border)]"
+                      >
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${stageColor}`}
+                          style={{ width: item.total === 0 ? '0%' : `${pct}%` }}
+                        />
+                      </div>
+                      <span className="tabular-nums font-semibold ml-2">{formatUSD(item.total)}</span>
+                    </div>
                   </div>
                 );
               })}
-              {openDeals.length === 0 && (
-                <p className="text-xs text-[var(--text-muted)]">No open deals yet.</p>
-              )}
+            </div>
+
+            <div className="mt-6 border-t border-[var(--neo-border)] pt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--neo-text-muted)] mb-3">
+                Top Active Deals
+              </h3>
+              <div className="space-y-2">
+                {openDeals.slice(0, 3).map((deal) => {
+                  const contact = contacts.find((c) => c.id === deal.contactId);
+                  return (
+                    <div
+                      key={deal.id}
+                      onClick={() => onNavigate('deals')}
+                      className="flex cursor-pointer items-center justify-between rounded-md px-3 py-2.5 transition border border-transparent hover:border-[var(--neo-border)] hover:bg-[var(--neo-surface-hover)]"
+                    >
+                      <div className="min-w-0">
+                        <p className="neo-cell-title truncate">{deal.title}</p>
+                        <p className="neo-cell-meta truncate">
+                          {contact?.company || 'No company'} • {deal.stage}
+                        </p>
+                      </div>
+                      <span className="neo-cell-usd">{formatUSD(deal.value)}</span>
+                    </div>
+                  );
+                })}
+                {openDeals.length === 0 && (
+                  <p className="py-4 text-center text-xs text-[var(--neo-text-muted)]">
+                    No open deals yet.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Right Column: Tasks & Automation Pulse */}
+        {/* Right Column: Tasks & Activity */}
         <div className="space-y-4 lg:col-span-5">
-          <div className="liquid-glass rounded-3xl p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-base font-semibold tracking-tight">Next Follow-Ups</h2>
-                <p className="text-xs text-[var(--text-muted)]">Manual + automated tasks</p>
+          <div className="neo-card">
+            <div className="neo-card-header">
+              <div className="flex items-center gap-2">
+                <h2 className="neo-card-title">Next Follow-Ups</h2>
               </div>
               <button
                 onClick={onOpenNewTask}
-                className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium hover:bg-white/15"
+                className="neo-btn neo-btn-ghost neo-btn-sm"
               >
-                <Plus className="h-3.5 w-3.5" /> Add
+                <Plus className="h-3 w-3" /> Add
               </button>
             </div>
-
-            <div className="mt-4 space-y-2.5">
-              {upcomingTasks.map((task) => (
-                <div
-                  key={task.id}
-                  className="flex items-start gap-3 rounded-2xl bg-white/5 p-3 transition hover:bg-white/10"
-                >
-                  <button
-                    onClick={() => toggleTask(task.id)}
-                    aria-label="Complete task"
-                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/30 hover:border-sky-400"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium leading-snug">{task.title}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
-                      <span>Due {formatShortDate(task.dueDate)}</span>
-                      {task.autoGenerated && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-300">
-                          <Zap className="h-2.5 w-2.5" /> Auto
-                        </span>
-                      )}
+            <div className="neo-card-body py-0">
+              <div className="mt-3 space-y-2">
+                {upcomingTasks.map((task) => (
+                  <div
+                    key={task.id}
+                    className="flex items-start gap-3 rounded-md p-3 border border-[var(--neo-border)] transition hover:bg-[var(--neo-surface-hover)]"
+                  >
+                    <button
+                      onClick={() => toggleTask(task.id)}
+                      aria-label="Complete task"
+                      className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--neo-border)] hover:border-blue-500"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="neo-cell-title">{task.title}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--neo-text-muted)]">
+                        <span>Due {formatShortDate(task.dueDate)}</span>
+                        {task.autoGenerated && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-purple-600/10 px-2 py-0.5 text-[10px] font-semibold text-purple-400 border border-purple-600/20">
+                            <Zap className="h-2.5 w-2.5" /> Auto
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-              {upcomingTasks.length === 0 && (
-                <p className="py-4 text-center text-xs text-[var(--text-muted)]">
-                  All caught up! No pending tasks.
-                </p>
-              )}
+                ))}
+                {upcomingTasks.length === 0 && (
+                  <p className="py-4 text-center text-xs text-[var(--neo-text-muted)]">
+                    All caught up! No pending tasks.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="liquid-glass rounded-3xl p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-base font-semibold tracking-tight">Activity & Automation Pulse</h2>
-                <p className="text-xs text-[var(--text-muted)]">Live CRM stream</p>
+          <div className="neo-card">
+            <div className="neo-card-header">
+              <div className="flex items-center gap-2">
+                <h2 className="neo-card-title">Activity & Automation Pulse</h2>
               </div>
               <button
                 onClick={() => onNavigate('automations')}
-                className="inline-flex items-center gap-1 rounded-full bg-violet-500/20 px-3 py-1.5 text-xs font-medium text-violet-300 hover:bg-violet-500/30"
+                className="neo-btn neo-btn-ghost neo-btn-sm"
               >
-                Studio <ArrowUpRight className="h-3.5 w-3.5" />
+                Studio <ArrowUpRight className="h-3 w-3" />
               </button>
             </div>
-
-            <div className="mt-4 space-y-3">
-              {activities.slice(0, 5).map((act) => (
-                <div key={act.id} className="flex items-start gap-2.5 text-xs">
-                  <span
-                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                      act.type === 'automation'
-                        ? 'bg-violet-400 shadow-[0_0_8px_#a78bfa]'
-                        : act.type === 'deal'
-                        ? 'bg-sky-400'
-                        : 'bg-emerald-400'
-                    }`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="leading-snug text-[var(--text-primary)]">{act.message}</p>
-                    <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                      {formatRelativeTime(act.timestamp)}
-                    </p>
+            <div className="neo-card-body py-0">
+              <div className="mt-3 space-y-3">
+                {activities.slice(0, 5).map((act) => (
+                  <div
+                    key={act.id}
+                    className="flex items-start gap-2.5 text-xs"
+                  >
+                    <span
+                      className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+                        act.type === 'automation'
+                          ? 'bg-purple-500 shadow-[0_0_8px_#a78bfa]'
+                          : act.type === 'deal'
+                          ? 'bg-blue-500'
+                          : 'bg-emerald-500'
+                      }`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="leading-snug">{act.message}</p>
+                      <p className="mt-0.5 text-[11px] text-[var(--neo-text-muted)]">
+                        {formatRelativeTime(act.timestamp)}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>

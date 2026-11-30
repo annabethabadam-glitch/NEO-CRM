@@ -1,335 +1,172 @@
-import React, { useEffect, useState } from 'react';
-import {
-  Briefcase,
-  Building2,
-  Check,
-  Copy,
-  Crown,
-  Mail,
-  Pencil,
-  Phone,
-  Plus,
-  Send,
-  X,
-} from 'lucide-react';
+import React from 'react';
+import { Mail, Phone, Clock, Tag, Calendar, DollarSign, ChevronRight, ArrowLeft, X, Plus } from 'lucide-react';
 import { useCrm } from '../context/CrmContext';
-import { Contact, DealStage } from '../types/crm';
-import { DEAL_STAGES, formatShortDate, formatUSD, getInitials } from '../utils/format';
+import { formatUSD, formatShortDate } from '../utils/format';
 
 interface ContactDrawerProps {
-  contact: Contact;
+  contact: { id: string; name: string; role: string; company: string; email: string; phone: string; status: string; tags: string[]; notes: string; createdAt: string };
   onClose: () => void;
-  onEdit: (contact: Contact) => void;
-  onCreateDeal: (contactId: string) => void;
 }
 
-export const ContactDrawer: React.FC<ContactDrawerProps> = ({
-  contact,
-  onClose,
-  onEdit,
-  onCreateDeal,
-}) => {
-  const { deals, tasks, moveDealStage, toggleTask, logActivity, updateContact } = useCrm();
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [noteDraft, setNoteDraft] = useState(contact.notes || '');
-
-  useEffect(() => {
-    setNoteDraft(contact.notes || '');
-  }, [contact.id, contact.notes]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+export const ContactDrawer: React.FC<ContactDrawerProps> = ({ contact, onClose }) => {
+  const { deals, tasks, addTask, updateContact, deleteContact } = useCrm();
+  const [isOpen, setIsOpen] = React.useState(true);
 
   const contactDeals = deals.filter((d) => d.contactId === contact.id);
+  const totalDealValue = contactDeals.reduce((sum, d) => sum + d.value, 0);
   const contactTasks = tasks.filter((t) => t.contactId === contact.id);
-  const activeValue = contactDeals
-    .filter((d) => d.stage !== 'Closed Lost')
-    .reduce((sum, d) => sum + d.value, 0);
-  const primaryDeal = contactDeals[0];
+  const openTasks = contactTasks.filter((t) => !t.completed);
 
-  const templates = [
-    {
-      id: 'intro',
-      label: 'Quick Intro',
-      body: `Hi ${contact.name.split(' ')[0]}, great connecting with you${contact.company ? ` and the ${contact.company} team` : ''}! Let me know a good time this week for a quick 15-minute walkthrough.`,
-    },
-    {
-      id: 'proposal',
-      label: 'Proposal Follow-Up ($)',
-      body: `Hi ${contact.name.split(' ')[0]}, checking in on the ${primaryDeal ? `${primaryDeal.title} (${formatUSD(primaryDeal.value)})` : 'proposal'} we shared. Happy to answer any questions or adjust scope so we can hit your timeline!`,
-    },
-    {
-      id: 'vip',
-      label: 'VIP Check-In',
-      body: `Hey ${contact.name.split(' ')[0]}, wanted to personally check in on your Q4 priorities${contact.company ? ` at ${contact.company}` : ''} and see how we can help move things faster.`,
-    },
-  ];
-
-  const handleCopyTemplate = async (id: string, label: string, body: string) => {
-    try {
-      await navigator.clipboard.writeText(body);
-    } catch {
-      // clipboard fallback ignored in restricted environments
-    }
-    setCopiedId(id);
-    logActivity('note', `Copied "${label}" template for ${contact.name}`);
-    window.setTimeout(() => setCopiedId(null), 1800);
-  };
-
-  const handleSaveNotes = () => {
-    updateContact(contact.id, { notes: noteDraft });
+  const statusColors: Record<string, string> = {
+    Lead: 'bg-gray-600/10 text-gray-400 border-gray-600/20',
+    Active: 'bg-emerald-600/10 text-emerald-400 border-emerald-600/20',
+    VIP: 'bg-purple-600/10 text-purple-400 border-purple-600/20',
+    Churned: 'bg-red-600/10 text-red-400 border-red-600/20',
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-md"
-      onClick={onClose}
+      className={`fixed inset-0 z-50 flex ${isOpen ? '' : 'hidden'}`}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
+      {/* Backdrop */}
       <div
-        className="liquid-glass-strong flex h-full w-full max-w-md flex-col overflow-y-auto p-5 sm:p-6"
-        onClick={(e) => e.stopPropagation()}
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      {/* Drawer Panel */}
+      <div
+        className="absolute right-0 top-0 bottom-0 w-full max-w-md bg-[var(--neo-surface)] border-l border-[var(--neo-border)] shadow-[var(--neo-shadow)] transform transition-transform duration-300"
+        style={{ transform: isOpen ? 'translateX(0)' : 'translateX(100%)' }}
       >
-        {/* Top bar */}
-        <div className="flex items-start justify-between gap-3">
+        {/* Drawer Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--neo-border)] bg-[var(--neo-surface-hover)]">
+          <button onClick={onClose} className="neo-btn-icon">
+            <X className="h-4 w-4" />
+          </button>
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400/40 via-indigo-500/40 to-violet-500/40 text-base font-bold ring-1 ring-white/25">
-              {getInitials(contact.name)}
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white font-bold">
+              {contact.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)}
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold tracking-tight">{contact.name}</h2>
-                {contact.status === 'VIP' && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
-                    <Crown className="h-3 w-3" /> VIP
-                  </span>
-                )}
+              <div className="text-sm font-bold">{contact.name}</div>
+              <div className="text-xs text-[var(--neo-text-secondary)]">{contact.role} • {contact.company}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Drawer Body */}
+        <div className="overflow-y-auto p-5">
+          {/* Contact Info */}
+          <div className="mb-6">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--neo-text-muted)] mb-3">Contact Information</h3>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <Mail className="h-4 w-4 text-[var(--neo-text-muted)]" />
+                <span className="text-sm">{contact.email}</span>
               </div>
-              <p className="text-xs text-[var(--text-secondary)]">
-                {contact.role || 'Contact'} • {contact.company || 'Independent'}
-              </p>
+              <div className="flex items-center gap-3">
+                <Phone className="h-4 w-4 text-[var(--neo-text-muted)]" />
+                <span className="text-sm">{contact.phone}</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Tag className="h-4 w-4 text-[var(--neo-text-muted)]" />
+                <span className={`neo-pill ${statusColors[contact.status] || ''}`}>{contact.status}</span>
+              </div>
+              {contact.tags.length > 0 && (
+                <div className="flex items-center gap-3">
+                  <Tag className="h-4 w-4 text-[var(--neo-text-muted)]" />
+                  <span className="text-sm text-[var(--neo-text-secondary)]">{contact.tags.join(', ')}</span>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => onEdit(contact)}
-              title="Edit contact"
-              className="rounded-full bg-white/10 p-2 hover:bg-white/20"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-            <button
-              onClick={onClose}
-              aria-label="Close contact drawer"
-              className="rounded-full bg-white/10 p-2 hover:bg-white/20"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Contact Info & Value */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
-          <div className="rounded-2xl bg-white/5 p-3">
-            <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-              Total Value ($)
-            </span>
-            <p className="tabular-nums mt-0.5 text-lg font-bold text-sky-300">
-              {formatUSD(activeValue)}
-            </p>
-          </div>
-          <div className="rounded-2xl bg-white/5 p-3">
-            <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-              Status
-            </span>
-            <p className="mt-0.5 text-sm font-semibold">{contact.status}</p>
-          </div>
-        </div>
-
-        <div className="mt-3 space-y-1.5 rounded-2xl bg-white/5 p-3.5 text-xs text-[var(--text-secondary)]">
-          <div className="flex items-center gap-2">
-            <Building2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            <span>{contact.company || '—'}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Mail className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            <span>{contact.email || '—'}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Phone className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            <span>{contact.phone || '—'}</span>
-          </div>
-        </div>
-
-        {/* Quick Follow-Up Templates */}
-        <div className="mt-5">
-          <div className="mb-2 flex items-center gap-1.5">
-            <Send className="h-3.5 w-3.5 text-sky-400" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              1-Tap Follow-Up Templates
-            </h3>
-          </div>
-          <div className="space-y-2">
-            {templates.map((tpl) => (
-              <div key={tpl.id} className="rounded-2xl bg-white/5 p-3 text-xs">
-                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
-                  <span className="font-semibold text-sky-300">{tpl.label}</span>
-                  <div className="flex items-center gap-1">
-                    {contact.email && (
-                      <a
-                        href={`mailto:${encodeURIComponent(contact.email)}?subject=${encodeURIComponent(
-                          primaryDeal ? `${primaryDeal.title} — Follow-Up` : 'Quick Follow-Up'
-                        )}&body=${encodeURIComponent(tpl.body)}`}
-                        onClick={() =>
-                          logActivity('note', `Opened email draft "${tpl.label}" for ${contact.name}`)
-                        }
-                        className="inline-flex items-center gap-1 rounded-full bg-sky-500/20 px-2 py-1 text-[10px] font-semibold text-sky-300 hover:bg-sky-500/30"
-                      >
-                        <Mail className="h-2.5 w-2.5" /> Email
-                      </a>
-                    )}
-                    {contact.phone && (
-                      <a
-                        href={`https://wa.me/${contact.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                          tpl.body
-                        )}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() =>
-                          logActivity('note', `Launched WhatsApp "${tpl.label}" for ${contact.name}`)
-                        }
-                        className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/30"
-                      >
-                        WA
-                      </a>
-                    )}
-                    <button
-                      onClick={() => handleCopyTemplate(tpl.id, tpl.label, tpl.body)}
-                      className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold hover:bg-white/20"
-                    >
-                      {copiedId === tpl.id ? (
-                        <>
-                          <Check className="h-3 w-3 text-emerald-400" /> Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" /> Copy
-                        </>
-                      )}
-                    </button>
+          {/* Deal Value */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--neo-text-muted)]">Pipeline Value</h3>
+              <span className="tabular-nums font-bold text-[var(--neo-success)]">{formatUSD(totalDealValue)}</span>
+            </div>
+            {contactDeals.length > 0 ? (
+              <div className="space-y-2">
+                {contactDeals.map((d) => (
+                  <div key={d.id} className="flex items-center justify-between text-sm">
+                    <span className="neo-cell-title">{d.title}</span>
+                    <span className="tabular-nums font-semibold">{formatUSD(d.value)}</span>
                   </div>
-                </div>
-                <p className="leading-relaxed text-[var(--text-secondary)]">{tpl.body}</p>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Linked Deals */}
-        <div className="mt-5">
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              <Briefcase className="h-3.5 w-3.5 text-sky-400" />
-              Deals ({contactDeals.length})
-            </h3>
-            <button
-              onClick={() => onCreateDeal(contact.id)}
-              className="inline-flex items-center gap-1 rounded-full bg-sky-500/20 px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/30"
-            >
-              <Plus className="h-3 w-3" /> Deal ($)
-            </button>
-          </div>
-          <div className="space-y-2">
-            {contactDeals.map((d) => (
-              <div
-                key={d.id}
-                className="flex items-center justify-between gap-2 rounded-2xl bg-white/5 p-3 text-xs"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-semibold">{d.title}</p>
-                  <p className="tabular-nums text-[11px] font-bold text-sky-300">
-                    {formatUSD(d.value)}
-                  </p>
-                </div>
-                <select
-                  value={d.stage}
-                  onChange={(e) => moveDealStage(d.id, e.target.value as DealStage)}
-                  className="glass-input rounded-xl px-2 py-1 text-[11px]"
-                >
-                  {DEAL_STAGES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ))}
-            {contactDeals.length === 0 && (
-              <p className="text-xs text-[var(--text-muted)]">No deals linked yet.</p>
+            ) : (
+              <p className="text-xs text-[var(--neo-text-muted)]">No linked deals.</p>
             )}
           </div>
-        </div>
 
-        {/* Linked Tasks */}
-        <div className="mt-5">
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Tasks ({contactTasks.length})
-          </h3>
-          <div className="space-y-2">
-            {contactTasks.map((t) => (
-              <div
-                key={t.id}
-                className="flex items-center gap-2.5 rounded-2xl bg-white/5 p-2.5 text-xs"
+          {/* Open Tasks */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--neo-text-muted)]">Open Tasks ({openTasks.length})</h3>
+              <button
+                onClick={() => {
+                  addTask({
+                    title: `Follow up with ${contact.name}`,
+                    priority: 'Medium',
+                    dueDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+                    completed: false,
+                    contactId: contact.id,
+                  });
+                  setIsOpen(false);
+                }}
+                className="neo-btn neo-btn-ghost neo-btn-sm"
               >
-                <button
-                  onClick={() => toggleTask(t.id)}
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                    t.completed ? 'border-emerald-400 bg-emerald-500 text-white' : 'border-white/30'
-                  }`}
-                >
-                  {t.completed && <Check className="h-3 w-3" />}
-                </button>
-                <div className="min-w-0 flex-1">
-                  <p className={t.completed ? 'line-through text-[var(--text-muted)]' : ''}>
-                    {t.title}
-                  </p>
-                  <p className="text-[10px] text-[var(--text-muted)]">
-                    Due {formatShortDate(t.dueDate)}
-                  </p>
-                </div>
+                <Plus className="h-3 w-3" /> Add Task
+              </button>
+            </div>
+            {openTasks.length > 0 ? (
+              <div className="space-y-2">
+                {openTasks.map((t) => (
+                  <div key={t.id} className="flex items-start gap-2 text-sm">
+                    <span className="mt-0.5 block w-4 h-4 rounded-full border border-[var(--neo-border)]" />
+                    <div>
+                      <div className="neo-cell-title">{t.title}</div>
+                      <div className="text-[10px] text-[var(--neo-text-muted)]">Due {formatShortDate(t.dueDate)}</div>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-            {contactTasks.length === 0 && (
-              <p className="text-xs text-[var(--text-muted)]">No tasks linked yet.</p>
+            ) : (
+              <p className="text-xs text-[var(--neo-text-muted)]">No open tasks.</p>
             )}
           </div>
+
+          {/* Quick Actions */}
+          <div className="mb-6">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--neo-text-muted)] mb-3">Quick Actions</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => { window.location.href = `mailto:${contact.email}`; }}
+                className="neo-btn neo-btn-secondary flex items-center justify-center gap-2"
+              >
+                <Mail className="h-3 w-3" /> Email
+              </button>
+              <button
+                onClick={() => { window.open(`https://wa.me/${contact.phone.replace(/[^0-9]/g, '')}`, '_blank'); }}
+                className="neo-btn neo-btn-secondary flex items-center justify-center gap-2"
+              >
+                <Phone className="h-3 w-3" /> WhatsApp
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Persistent Notes */}
-        <div className="mt-5 pb-4">
-          <div className="mb-1.5 flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Notes
-            </h3>
-            <button
-              onClick={handleSaveNotes}
-              className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold hover:bg-white/20"
-            >
-              Save Note
-            </button>
-          </div>
-          <textarea
-            rows={3}
-            value={noteDraft}
-            onChange={(e) => setNoteDraft(e.target.value)}
-            placeholder="Write context, objections, or next steps..."
-            className="glass-input w-full rounded-2xl p-3 text-xs"
-          />
+        {/* Drawer Footer */}
+        <div className="px-5 py-4 border-t border-[var(--neo-border)] bg-[var(--neo-surface-hover)]">
+          <button
+            onClick={() => { deleteContact(contact.id); onClose(); }}
+            className="neo-btn neo-btn-ghost neo-btn-danger w-full"
+          >
+            Delete Contact
+          </button>
         </div>
       </div>
     </div>
